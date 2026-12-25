@@ -58,14 +58,37 @@ document.querySelectorAll("[data-mail]").forEach(a => {
 });
 
 /* menu mobile */
-const menuBtn = $("#menuBtn"), menu = $("#menu");
+const menuBtn = $("#menuBtn"), menu = $("#menu"), bar = $(".mobile-bar");
+let barEscondida = false;
+function syncInert() {
+  const aberto = !menu.hidden;
+  $("main").inert = aberto;
+  $("footer").inert = aberto;
+  bar.inert = aberto || barEscondida;
+}
 function setMenu(open) {
+  if (!open && menu.hidden) return;
+  if (!open && menu.contains(document.activeElement)) menuBtn.focus();
   menu.hidden = !open;
   menuBtn.setAttribute("aria-expanded", open);
   menuBtn.textContent = open ? "Fechar" : "Menu";
   document.body.style.overflow = open ? "hidden" : "";
+  syncInert();
+  if (open) menu.querySelector("a").focus();
 }
 menuBtn.addEventListener("click", () => setMenu(menu.hidden));
 menu.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setMenu(false)));
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
 window.matchMedia("(min-width:768px)").addEventListener("change", (e) => { if (e.matches) setMenu(false); });
+
+/* barra do celular: some enquanto o botão principal da página estiver na tela */
+if ("IntersectionObserver" in window) {
+  const visiveis = new Set();
+  const io = new IntersectionObserver((entradas) => {
+    entradas.forEach(e => e.isIntersecting ? visiveis.add(e.target) : visiveis.delete(e.target));
+    barEscondida = visiveis.size > 0;
+    bar.classList.toggle("is-hidden", barEscondida);
+    syncInert();
+  });
+  [$("#inicio .btn"), $("#contato .btn")].forEach(el => io.observe(el));
+}
